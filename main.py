@@ -8,7 +8,7 @@ from typing import Optional
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.core.star.filter.event_message_type import EventMessageType
 from astrbot.api.star import Context, Star, StarTools, register
-from astrbot.api import logger
+from astrbot.api import AstrBotConfig, logger
 from astrbot.api import message_components as Comp
 
 from .constants import PLUGIN_NAME
@@ -27,20 +27,17 @@ WATERMARK_COMMANDS = {
 class FakeAIWatermarkPlugin(Star):
     """仿制AI水印处理插件"""
 
-    def __init__(self, context: Context):
+    def __init__(self, context: Context, config: Optional[AstrBotConfig] = None):
         super().__init__(context)
         self.plugin_dir = Path(__file__).parent
         self.watermark_dir = self.plugin_dir / "watermark_PNG"
         self.data_dir = StarTools.get_data_dir(PLUGIN_NAME)
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
-        try:
-            self.gemini_opacity = context.config.get("gemini_opacity", 0.25)
-            self.doubao_opacity = context.config.get("doubao_opacity", 0.7)
-        except (AttributeError, TypeError) as e:
-            logger.warning(f"读取配置失败，使用默认值: {e}")
-            self.gemini_opacity = 0.25
-            self.doubao_opacity = 0.7
+        # AstrBot 在加载或重载插件时注入插件专属配置。
+        plugin_config = config if config is not None else {}
+        self.gemini_opacity = plugin_config.get("gemini_opacity", 0.25)
+        self.doubao_opacity = plugin_config.get("doubao_opacity", 0.7)
 
         self.network_utils = NetworkUtils(timeout=30, max_size=10 * 1024 * 1024)
         self.image_processor = ImageProcessor(self.watermark_dir)
